@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Map</title>
+
+  <!-- Leaflet map library (loaded from a CDN). -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Esri Leaflet adds support for the WorldClim ArcGIS raster image service. -->
+  <script src="https://unpkg.com/esri-leaflet@3.0.16/dist/esri-leaflet.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --ink: #18302d;
+      --green: #195c4b;
+      --paper: #f7f8f5;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+
+    body {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      color: var(--ink);
+      background: var(--paper);
+    }
+
+    header {
+      z-index: 500;
+      display: flex;
+      align-items: center;
+      min-height: 58px;
+      padding: 0.75rem clamp(1rem, 4vw, 2.5rem);
+      color: #fff;
+      background: var(--green);
+      box-shadow: 0 2px 8px #163e342b;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    main { min-height: 0; }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      background: #e8eee9;
+    }
+
+    footer {
+      padding: 0.7rem clamp(1rem, 4vw, 2.5rem);
+      color: #43534f;
+      background: #fff;
+      border-top: 1px solid #d8e0dc;
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+
+    footer a { color: #176b59; }
+
+    .place-dot {
+      width: 13px;
+      height: 13px;
+      border: 2px solid white;
+      border-radius: 50%;
+      background: #d34f3f;
+      box-shadow: 0 1px 5px #1425209c;
+    }
+
+    .leaflet-popup-content { line-height: 1.5; }
+    .leaflet-popup-content strong { color: var(--green); }
+  </style>
+</head>
+<body>
+  <header><h1>My Map</h1></header>
+  <main><div id="map" role="application" aria-label="Map of four Argentine provinces"></div></main>
+  <footer>
+    Raster data acquired from
+    <a href="https://www.worldclim.org/data/worldclim21.html" target="_blank" rel="noopener noreferrer">WorldClim 2.1</a>:
+    BIO1 annual mean temperature, 1970–2000 (30 arc-second resolution).
+    Basemap © OpenStreetMap contributors.
+  </footer>
+
+  <script>
+    // Initial view spans the requested localities across Mendoza, San Juan,
+    // San Luis, and Córdoba. The requested starting zoom is 8.
+    const map = L.map("map", { zoomControl: true }).setView([-33.0, -66.8], 8);
+
+    const osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+    }).addTo(map);
+
+    const temperature = L.esri.imageMapLayer({
+      // WorldClim v2.1 BIO1: annual mean temperature for 1970–2000.
+      url: "https://mbggisweb01.mobot.org/server/rest/services/ClimateData/WC21_30s_BIO01/ImageServer",
+      opacity: 0.68,
+      attribution: '<a href="https://www.worldclim.org/data/worldclim21.html">WorldClim 2.1</a>'
+    }).addTo(map);
+
+    const points = L.layerGroup([
+      { name: "Salto de las Rosas", province: "Mendoza", lat: -34.72696, lon: -68.23290 },
+      { name: "Villa Dolores", province: "Córdoba", lat: -31.94504, lon: -65.19025 },
+      { name: "Colonia Segovia", province: "Mendoza", lat: -32.84457, lon: -68.72640 },
+      { name: "Luján de Cuyo", province: "Mendoza", lat: -33.03917, lon: -68.87955 },
+      { name: "Caucete", province: "San Juan", lat: -31.65150, lon: -68.28216 },
+      { name: "Santa Lucía", province: "San Juan", lat: -31.53990, lon: -68.49500 }
+    ].map((place) => {
+      const marker = L.marker([place.lat, place.lon], {
+        title: place.name,
+        icon: L.divIcon({
+          className: "",
+          html: '<span class="place-dot" aria-hidden="true"></span>',
+          iconSize: [17, 17],
+          iconAnchor: [8, 8]
+        })
+      });
+
+      marker.bindTooltip(place.name, { direction: "top", offset: [0, -7] });
+      marker.bindPopup(
+        `<strong>${place.name}</strong><br>${place.province}, Argentina` +
+        `<br>Coordinates: ${place.lat.toFixed(5)}, ${place.lon.toFixed(5)}`
+      );
+      return marker;
+    })).addTo(map);
+
+    L.control.layers(
+      { "OpenStreetMap": osm },
+      {
+        "Six locations": points,
+        "Mean temperature raster": temperature
+      },
+      { collapsed: false }
+    ).addTo(map);
+  </script>
+</body>
+</html>
